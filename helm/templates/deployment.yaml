@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      annotations:
+        checksum/marker: {{ .Values.marker | sha256sum | quote }}
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: {{ printf "%s@%s" (required "image.repository est requis" .Values.image.repository) (required "image.digest est requis" .Values.image.digest) | quote }}
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /marqueur.txt
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - mountPath: /usr/share/nginx/html/marqueur.txt
+              name: marker
+              readOnly: true
+              subPath: marqueur.txt
+      volumes:
+        - configMap:
+            name: {{ .Release.Name }}-marker
+          name: marker

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: socle-recette-app
+version: 0.1.0
+appVersion: fixture-v1
+description: Application stateless de vérification des déploiements Socle
